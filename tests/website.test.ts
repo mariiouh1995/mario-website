@@ -6,6 +6,7 @@ import { youtubeEmbedUrl } from '../src/content/youtube';
 import { getImageFraming, positionCss, setImageFraming, validImageFraming } from '../src/content/image-framing';
 import { applyRelaunch, withRelaunchDefaults } from '../src/content/relaunch';
 import { validatePublicInquiry } from '../src/content/inquiry';
+import { alignOriginalLayoutCopy } from '../src/content/original-layout-copy';
 
 test('published packages hide prices and excluded services without changing customer records', () => {
   const stories: any[] = [
@@ -114,4 +115,19 @@ test('public enquiry validation accepts optional phone and open dates, and rejec
   assert.throws(() => validatePublicInquiry({ ...input, message: 'x'.repeat(6001) }));
   assert.throws(() => validatePublicInquiry({ ...input, selectedPackages: [{ name: {}, price: '' }] }));
   assert.throws(() => validatePublicInquiry(null));
+});
+
+test('original-layout copy preserves manual changes, media and SEO while restoring original package names', () => {
+  const baseline: any = { capturedAt: '', edits: [], media: [], stories: [{ full_slug: 'pages/home', content: {} }, { full_slug: 'packages/essential-wedding-photo', content: { component: 'package', category: 'wedding-photo', name: 'ESSENTIAL', sort_order: 1, features: '6 Stunden fotografische Begleitung', subtitle: 'Original', subtitle_en: 'Original' } }] };
+  const current = applyRelaunch(baseline);
+  current.stories.find(story => story.full_slug === 'pages/home')!.content.seo_title_de = 'SEO bleibt';
+  const own = current.stories.find(story => story.full_slug === 'pages/weddings')!;
+  own.content.styles_intro_de = 'Marios eigene spätere Formulierung';
+  const { document: aligned, skipped } = alignOriginalLayoutCopy(current, baseline);
+  assert.equal(aligned.stories.find(story => story.full_slug === 'packages/essential-wedding-photo')!.content.name, 'ESSENTIAL');
+  assert.equal(aligned.stories.find(story => story.full_slug === 'pages/home')!.content.seo_title_de, 'SEO bleibt');
+  assert.equal(aligned.stories.find(story => story.full_slug === 'pages/weddings')!.content.styles_intro_de, 'Marios eigene spätere Formulierung');
+  assert.ok(skipped.includes('pages/weddings.styles_intro_de'));
+  assert.deepEqual(aligned.media, current.media);
+  assert.deepEqual(alignOriginalLayoutCopy(aligned, baseline).document, aligned);
 });

@@ -455,12 +455,13 @@ export const faqCategories: FAQCategory[] = [
 ];
 
 // Helper to get FAQs for specific categories
-export function getFAQsByCategories(categoryKeys: string[]): FAQCategory[] {
-  const stories = getSiteDocument().stories.filter(story => story.content.component === 'faq_item');
+export function getFAQsByCategories(categoryKeys: string[], page?: string): FAQCategory[] {
+  const stories = getSiteDocument().stories.filter(story => story.content.component === 'faq_item' && story.content.public_visible !== false && (!page || !story.content.relaunch_page || story.content.relaunch_page === page));
   const groups = new Map<string, FAQCategory>();
   for (const story of [...stories].sort((a, b) => Number(a.content.sort_order || 0) - Number(b.content.sort_order || 0))) {
     const c = story.content;
-    const key = c.category_key || c.category || 'allgemein';
+    const sourceKey = c.category_key || c.category || 'allgemein';
+    const key = c.relaunch_page === page && !categoryKeys.includes(sourceKey) ? categoryKeys[0] : sourceKey;
     if (!categoryKeys.includes(key)) continue;
     if (!groups.has(key)) groups.set(key, { key, label: { de: c.category_label_de || key, en: c.category_label_en || c.category_label_de || key }, items: [] });
     groups.get(key)!.items.push({ q: { de: c.question_de || '', en: c.question_en || c.question_de || '' }, a: { de: c.answer_de || '', en: c.answer_en || c.answer_de || '' } });

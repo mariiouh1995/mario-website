@@ -2,6 +2,7 @@ import { collectMedia, publicStories, type SiteDocument } from './site-content';
 import { mapAssets } from './media';
 import { withSeoFields } from './seo';
 import { applyRelaunch } from './relaunch';
+import { alignOriginalLayoutCopy } from './original-layout-copy';
 
 export const initialSiteDocument: SiteDocument = withSeoFields(mapAssets({
   capturedAt: '',
@@ -27,7 +28,8 @@ export function loadSiteDocument() {
     .then(doc => { setSiteDocument(doc); return doc; })
     .catch(async () => {
       const { default: snapshot } = await import('./live-snapshot.json');
-      const fallback = mapAssets(applyRelaunch({ capturedAt: snapshot.capturedAt, stories: publicStories(snapshot.stories), edits: [], media: collectMedia(snapshot.stories) }));
+      const baseline = { capturedAt: snapshot.capturedAt, stories: publicStories(snapshot.stories), edits: [], media: collectMedia(snapshot.stories) };
+      const fallback = mapAssets(alignOriginalLayoutCopy(applyRelaunch(baseline), baseline).document);
       setSiteDocument(fallback);
       return current;
     });

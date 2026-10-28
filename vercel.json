@@ -78,7 +78,8 @@
     },
     {
       "src": "^/kontakt$",
-      "dest": "/api/website?action=page&path=%2Fkontakt"
+      "headers": { "Location": "/?anfrage=1" },
+      "status": 308
     },
     {
       "src": "^/sitemap\\.xml$",

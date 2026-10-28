@@ -4,8 +4,10 @@ import { collectMedia, publicStories, validateSiteDocument, type SiteDocument } 
 import { mapAssets } from '../src/content/media.js';
 import { withSeoFields } from '../src/content/seo.js';
 import { applyRelaunch } from '../src/content/relaunch.js';
+import { alignOriginalLayoutCopy } from '../src/content/original-layout-copy.js';
 
-const seed: SiteDocument = applyRelaunch({ capturedAt: snapshot.capturedAt, stories: publicStories(snapshot.stories), edits: [], media: collectMedia(snapshot.stories) });
+const baseline: SiteDocument = { capturedAt: snapshot.capturedAt, stories: publicStories(snapshot.stories), edits: [], media: collectMedia(snapshot.stories) };
+const seed = alignOriginalLayoutCopy(applyRelaunch(baseline), baseline).document;
 let schema: Promise<void> | undefined;
 let publicCache: { document: SiteDocument; expires: number } | undefined;
 async function ensureSchema() {

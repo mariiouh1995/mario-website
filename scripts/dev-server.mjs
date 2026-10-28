@@ -8,6 +8,7 @@ const built = process.argv.includes('--built');
 const vite = built ? null : await createServer({ server: { middlewareMode: true }, appType: 'spa' });
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/kontakt') { res.writeHead(308, { Location: '/?anfrage=1' }); return res.end(); }
   if (built && (publicPaths.includes(url.pathname) || url.pathname === '/sitemap.xml')) {
     url.searchParams.set('action', url.pathname === '/sitemap.xml' ? 'sitemap' : 'page');
     url.searchParams.set('path', url.pathname);

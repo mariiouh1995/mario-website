@@ -1,6 +1,7 @@
 import type { SiteDocument } from './site-content.js';
 import { resolveSiteAsset } from './media.js';
 import { withRelaunchDefaults } from './relaunch.js';
+import { withOriginalLayoutDefaults } from './original-layout-copy.js';
 
 export const SITE_ORIGIN = 'https://www.marioschub.com';
 export const business = {
@@ -17,7 +18,6 @@ export const seoPages: Record<string, { key: string; label: string; title: strin
   '/destination-wedding': { key: 'destination', label: 'Destination Wedding', title: 'Destination Wedding Fotograf | Mario Schubert', description: 'Hochzeitsfotografie außerhalb von Tirol und Bayern. Individuelle Planung von Begleitung, Anreise und Unterkunft. Persönliche Anfrage senden.', titleEn: 'Destination Wedding Photography & Films | Mario Schubert', descriptionEn: 'Wedding photography beyond Tyrol and Bavaria. Coverage, travel and accommodation planned individually. Send your personal enquiry.' },
   '/impressum': { key: 'imprint', label: 'Impressum', title: 'Impressum | Mario Schubert Fotografie, Söll', description: 'Kontakt und Anbieterangaben: Mario Schubert Fotografie, Hauning 30a, 6306 Söll, Tirol, Österreich.', titleEn: 'Legal Notice | Mario Schubert Photography, Söll', descriptionEn: 'Business and contact information: Mario Schubert Photography, Hauning 30a, 6306 Söll, Tyrol, Austria.' },
   '/datenschutz': { key: 'privacy', label: 'Datenschutz', title: 'Datenschutzerklärung | Mario Schubert Fotografie', description: 'Informationen über Datenschutz, Cookies, Kundenportal und freiwillige Webanalyse auf der Website von Mario Schubert.', titleEn: 'Privacy Policy | Mario Schubert Photography', descriptionEn: 'Information about privacy, cookies, the customer portal and optional analytics on Mario Schubert’s website.' },
-  '/kontakt': { key: 'contact', label: 'Kontakt', title: 'Kontakt & Hochzeitsanfrage | Mario Schubert', description: 'Hochzeit, Tierfotografie oder persönliches Shooting anfragen. Mario Schubert aus Söll am Wilden Kaiser meldet sich persönlich bei euch.', titleEn: 'Contact & Wedding Enquiries | Mario Schubert', descriptionEn: 'Enquire about a wedding, animal photography or a personal session. Mario Schubert from Söll near the Wilder Kaiser will reply personally.' },
 };
 export const publicPaths = Object.keys(seoPages);
 export function getSeo(path: string, lang: string, document?: SiteDocument) {
@@ -40,7 +40,7 @@ export function withSeoFields(document: SiteDocument): SiteDocument {
     const videos = page.key === 'weddings' ? Object.fromEntries(['B5ncNtkQkKs', 'aD9G344Yt_o', 'OskCUn4h2cU', '87Ryj3JSUJc', 'EOk9GpvVlRk', '5QN0bcnPFFY'].map((id, i) => [`gallery_video_${i + 1}_url`, `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`])) : {};
     stories[index] = { ...stories[index], content: { ...videos, seo_title_de: page.title, seo_description_de: page.description, seo_title_en: page.titleEn, seo_description_en: page.descriptionEn, seo_image: '', ...stories[index].content } };
   }
-  return withRelaunchDefaults({ ...document, stories });
+  return withOriginalLayoutDefaults(withRelaunchDefaults({ ...document, stories }));
 }
 export function businessSchema() {
   return { '@context': 'https://schema.org', '@graph': [

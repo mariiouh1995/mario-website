@@ -63,28 +63,31 @@ Analytics account settings or the completeness of its legal disclosures.
 ## October 2026 Editorial Update
 
 - Public pages keep the same React/Vite, Neon, Blob and Vercel architecture.
-  `/kontakt` and the contact modal share one form and the existing enquiry APIs.
+  The original contact modal and existing enquiry APIs remain in use.
   The CRM must confirm storage before success is shown; a failed notification
-  email does not erase a saved enquiry. Phone is optional, and location, scope,
-  package interest and open dates are retained. Analytics events contain only
-  an allowlisted enquiry category, never form values, and require consent.
+  email does not erase a saved enquiry. Phone is optional, and package interest
+  and open dates are retained. Existing analytics consent protections remain.
 - Texts live in the existing page stories. New FAQ entries use the FAQ manager;
-  `relaunch_page` selects `weddings`, `animals` or `portrait`. `public_visible`
+  `relaunch_page` selects `weddings`, `animals`, `portrait` or `about`. `public_visible`
   controls public package/FAQ/review visibility. Wedding testimonials use topic
   `wedding`; original quotations are not rewritten or presented as a current
   Google aggregate rating. Public packages still show prices on request.
-- Home and wedding heroes have separately editable `hero_mobile_image` assets.
-  Both assets also support the existing 9-point positioning controls. Old videos,
-  package records and business statistics are retained in the CMS but not
-  advertised where they make unconfirmed or conflicting promises.
+- The original pre-relaunch layout (commit `3a99b311`) is the design authority:
+  original video heroes, typefaces, section order, spacing, galleries, five photo
+  packages and the photo/video package tabs. The 9-point controls and gallery
+  manager remain available. Only copy and SEO are adapted to the briefing.
+  The former `/kontakt` URL redirects to the existing enquiry modal.
 - `node --import tsx scripts/relaunch-content.mjs` previews the one-time content
   migration. `--apply` backs up the complete website row before atomically
   updating draft and published documents. It never modifies CRM records and
   does not reset subsequent edits. Apply only with the matching code deployed.
-- `node --import tsx tests/relaunch-browser.mjs` checks the public pages and
-  intercepts all test submissions and emails. `tests/relaunch-editor.mjs` checks
-  new content editing without saving. Set `RELAUNCH_FIXTURE=1` only for the Vite
-  development server before migrating content. `tests/inquiry-api.mjs` creates
+- `node --import tsx scripts/align-original-layout-copy.mjs` previews the text-only
+  alignment with the restored layout. `--apply` backs up the website row and
+  preserves later manual copy edits, media, SEO and all customer records.
+- `node --import tsx tests/original-layout.mjs` verifies the original CSS classes
+  and inline styles against Git, public copy, responsive pages and form behaviour.
+  Set `LAYOUT_FIXTURE=1` only before applying the CMS text alignment.
+  `tests/inquiry-api.mjs` creates
   and deletes six clearly marked CRM test enquiries without calling email APIs.
 - Prices, binding delivery times, travel allowances, staffing, studio availability,
   publication permissions and external Search Console/Business profiles still

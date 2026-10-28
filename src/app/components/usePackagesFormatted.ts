@@ -16,11 +16,11 @@ interface FormattedPackage {
   highlight: boolean;
 }
 
-function formatPkg(pkg: PackageData): FormattedPackage {
+function formatPkg(pkg: PackageData, lang = 'de'): FormattedPackage {
   return {
     name: pkg.name,
     price: pkg.price,
-    subtitle: pkg.subtitle,
+    subtitle: lang === 'en' ? pkg.subtitleEn : pkg.subtitle,
     features: pkg.features,
     featuresEn: pkg.featuresEn.length > 0 ? pkg.featuresEn : pkg.features,
     highlight: pkg.highlight,
@@ -31,8 +31,8 @@ export function useWeddingPackages(lang: string) {
   const { packages } = usePackages();
 
   return useMemo(() => {
-    const photoPackages = packages.weddingPhoto.map(formatPkg);
-    const videoPackages = packages.weddingVideo.map(formatPkg);
+    const photoPackages = packages.weddingPhoto.map(pkg => formatPkg(pkg, lang));
+    const videoPackages = packages.weddingVideo.map(pkg => formatPkg(pkg, lang));
     const addOns = packages.weddingAddons.map((a) =>
       lang === "de" ? a.textDe : a.textEn
     );
@@ -67,6 +67,6 @@ export function usePortraitPackages(lang: string) {
   const { packages } = usePackages();
 
   return useMemo(() => {
-    return packages.portrait.map(formatPkg);
+    return packages.portrait.map(pkg => formatPkg(pkg, lang));
   }, [packages, lang]);
 }
