@@ -7,6 +7,34 @@ import { getImageFraming, positionCss, setImageFraming, validImageFraming } from
 import { applyRelaunch, withRelaunchDefaults } from '../src/content/relaunch';
 import { validatePublicInquiry } from '../src/content/inquiry';
 import { alignOriginalLayoutCopy } from '../src/content/original-layout-copy';
+import { imageSrcSet, imageUrl, mapAssets, resolveSiteAsset } from '../src/content/media';
+import mediaMap from '../src/content/media-map.json' with { type: 'json' };
+
+test('media resolves Blob copies to ImageKit originals and hero clips to local videos', () => {
+  const entries = Object.entries(mediaMap as Record<string, string>);
+  const blobHosted = /\.vercel-storage\.com\//;
+  for (const [original, copy] of entries) {
+    const resolved = resolveSiteAsset(copy);
+    assert.doesNotMatch(resolved, blobHosted, copy);
+    assert.equal(resolveSiteAsset(resolved), resolved, 'resolving is idempotent');
+    if (!original.includes('.mp4')) assert.equal(resolved, original);
+  }
+  const videos = entries.filter(([original]) => original.includes('.mp4'));
+  assert.deepEqual(videos.map(([, copy]) => resolveSiteAsset(copy)).sort(), ['/videos/loewen-hero-v1.mp4', '/videos/madeira-hero-v1.mp4', '/videos/wedding-hero-v1.mp4']);
+  assert.deepEqual(videos.map(([original]) => resolveSiteAsset(original)).sort(), ['/videos/loewen-hero-v1.mp4', '/videos/madeira-hero-v1.mp4', '/videos/wedding-hero-v1.mp4']);
+  const [image, imageCopy] = entries.find(([original]) => original.includes('.jpg'))!;
+  assert.deepEqual(mapAssets({ hero: imageCopy, title: 'Hochzeit' }), { hero: image, title: 'Hochzeit' });
+});
+test('ImageKit images are resized without upscaling while other assets stay untouched', () => {
+  assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/Other/a.jpg?updatedAt=1', 800), 'https://ik.imagekit.io/r2yqrg6np/Other/a.jpg?updatedAt=1&tr=w-800,c-at_max,q-80');
+  assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/a.jpg', 160), 'https://ik.imagekit.io/r2yqrg6np/a.jpg?tr=w-160,c-at_max,q-80');
+  assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/Logo%20MS.svg', 800), 'https://ik.imagekit.io/r2yqrg6np/Logo%20MS.svg');
+  assert.equal(imageUrl('/videos/wedding-hero-v1.mp4', 800), '/videos/wedding-hero-v1.mp4');
+  assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/a.jpg?tr=w-100', 800), 'https://ik.imagekit.io/r2yqrg6np/a.jpg?tr=w-100');
+  assert.equal(imageUrl(undefined, 800), undefined);
+  assert.match(imageSrcSet('https://ik.imagekit.io/r2yqrg6np/a.jpg')!, /tr=w-480,c-at_max,q-80 480w, .* 2560w$/);
+  assert.equal(imageSrcSet('https://example.com/a.jpg'), undefined);
+});
 
 test('published packages hide prices and excluded services without changing customer records', () => {
   const stories: any[] = [

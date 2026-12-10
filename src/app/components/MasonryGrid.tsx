@@ -1,6 +1,7 @@
 import { useCallback, type CSSProperties } from "react";
 import { motion } from "motion/react";
 import { SectionReveal } from "./SectionReveal";
+import { imageSrcSet, imageUrl } from "../../content/media";
 
 interface GalleryImage {
   src: string;
@@ -25,6 +26,8 @@ export function MasonryGrid({
   columns: colConfig = { mobile: 2, tablet: 2, desktop: 3 },
   gap = 12,
 }: MasonryGridProps) {
+  // Column breakpoints match the md/lg classes on the grid below.
+  const sizes = `(min-width: 1024px) ${Math.ceil(100 / colConfig.desktop)}vw, (min-width: 768px) ${Math.ceil(100 / colConfig.tablet)}vw, ${Math.ceil(100 / colConfig.mobile)}vw`;
   const renderItem = useCallback(
     (img: GalleryImage, itemIdx: number) => {
       if (!img) return null;
@@ -49,7 +52,9 @@ export function MasonryGrid({
               <div>
                 <img
                   data-cms-gallery-image={img.src}
-                  src={img.src}
+                  src={imageUrl(img.src, 800)}
+                  srcSet={imageSrcSet(img.src)}
+                  sizes={sizes}
                   alt={img.alt}
                   loading="lazy"
                   className="w-full block"
@@ -65,7 +70,7 @@ export function MasonryGrid({
         </div>
       );
     },
-    [openLightbox, initialPageSize, gap]
+    [openLightbox, initialPageSize, gap, sizes]
   );
 
   return (

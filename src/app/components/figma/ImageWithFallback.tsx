@@ -1,5 +1,5 @@
 import React, { useState, type CSSProperties } from 'react'
-import { resolveSiteAsset } from '../../../content/media';
+import { imageSrcSet, imageUrl, resolveSiteAsset } from '../../../content/media';
 import { getImageFraming, positionCss } from '../../../content/image-framing';
 import { useSiteDocument } from '../../../content/use-site-document';
 
@@ -10,7 +10,8 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const { media } = useSiteDocument();
 
-  const { src, alt, style, className, fetchPriority, ...rest } = props
+  // Content images sit in columns on larger screens; full-bleed callers pass sizes="100vw".
+  const { src, alt, style, className, fetchPriority, sizes = '(min-width: 768px) 50vw, 100vw', srcSet, ...rest } = props
   const priority = fetchPriority ? { fetchpriority: fetchPriority } : {};
   const source = src ? resolveSiteAsset(src) : src;
   const framing = getImageFraming(source || '', media);
@@ -26,6 +27,6 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
       </div>
     </div>
   ) : (
-    <img src={source} alt={alt} className={className} style={imageStyle} data-image-framing="" {...priority} {...rest} onError={event => { setFailedSource(source || ''); rest.onError?.(event); }} />
+    <img src={imageUrl(source, 1600)} srcSet={srcSet ?? imageSrcSet(source)} sizes={sizes} alt={alt} className={className} style={imageStyle} data-image-framing="" {...priority} {...rest} onError={event => { setFailedSource(source || ''); rest.onError?.(event); }} />
   )
 }

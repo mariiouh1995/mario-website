@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { imageSrcSet, imageUrl } from '../../content/media';
 
 interface LightboxImage {
   src: string;
@@ -111,7 +112,9 @@ export function Lightbox({ images, initialIndex = 0, open, onClose }: LightboxPr
               onClick={(e) => e.stopPropagation()}
             >
               <img
-                src={images[currentIndex].src}
+                src={imageUrl(images[currentIndex].src, 2000)}
+                srcSet={imageSrcSet(images[currentIndex].src)}
+                sizes="92vw"
                 alt={images[currentIndex].alt}
                 className="max-w-full max-h-[calc(100dvh-10rem)] object-contain select-none"
                 draggable={false}
@@ -133,7 +136,7 @@ export function Lightbox({ images, initialIndex = 0, open, onClose }: LightboxPr
                   }`}
                 >
                   <img
-                    src={img.src}
+                    src={imageUrl(img.src, 160)}
                     alt={img.alt}
                     className="w-full h-full object-cover"
                     loading="lazy"

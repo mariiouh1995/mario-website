@@ -30,6 +30,7 @@ export function ParallaxHero({ imageSrc, imageAlt, preTitle, title, height = "h-
           alt={imageAlt}
           className="w-full h-full"
           style={{ objectFit: imageFit }}
+          sizes="100vw"
           fetchPriority="high"
         />
         <div className="absolute inset-0 bg-black/40" />

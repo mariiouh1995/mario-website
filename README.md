@@ -20,7 +20,9 @@ The Vercel routes intentionally render public pages before checking static files
 - Website drafts and published content use the `mario_website_content` Neon table.
 - Save updates only the draft; Publish updates the public website. Concurrent
   changes are rejected rather than overwritten. Public content caches for up to
-  five seconds; the captured website is an availability fallback, not CRM mock data.
+  five seconds in the function and 60 seconds on Vercel's CDN, so a publish appears
+  within about a minute. The captured website is an availability fallback, not CRM
+  mock data.
 - Text and media can be selected in the preview. Packages, FAQs,
   reviews and SEO fields are also editable under Inhalte.
 - Select a page image (or an empty area of its hero background) to adjust its
@@ -32,8 +34,16 @@ The Vercel routes intentionally render public pages before checking static files
   and remove images. Imported duplicates are handled as one image per gallery.
   Removing a gallery image keeps its media file available elsewhere. All changes
   remain in the draft until Publish. Gallery order is no longer randomized.
-- New media uploads go directly to Vercel Blob using `BLOB_READ_WRITE_TOKEN`.
-  ImageKit sync adds images to the draft without deleting manually edited content.
+- Images are delivered from ImageKit (`ik.imagekit.io/r2yqrg6np`). Stored Vercel
+  Blob URLs from the earlier import resolve back to their ImageKit originals through
+  `src/content/media-map.json`; `imageUrl`/`imageSrcSet` in `src/content/media.ts`
+  request resized WebP/AVIF versions instead of the full-size originals.
+- The three hero clips are compressed copies (1280 px, H.264, no audio) in
+  `public/videos`, cached for a year. Replace a clip under a new `-v2` file name
+  and update the mapping in `src/content/media.ts`.
+- New media uploads in the admin still go to Vercel Blob (`BLOB_READ_WRITE_TOKEN`)
+  and fail while that store is blocked. ImageKit sync adds images to the draft
+  without deleting manually edited content.
 - Public packages show prices on request. Historical CRM services, prices,
   payments, offers, portal tokens and Google Drive integrations are preserved.
 

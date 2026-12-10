@@ -2,17 +2,26 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { readPublishedWebsite, readWebsite, saveWebsite } from './website-store.js';
 import { publicPaths, SITE_ORIGIN } from '../src/content/seo.js';
 
+// Public responses are cached on Vercel's CDN, so a published CMS change appears within
+// about a minute. Browsers always revalidate and never keep an outdated page.
+function cachePublicly(res: VercelResponse) {
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=60, stale-while-revalidate=86400');
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action || '');
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (req.method === 'GET' && action === 'not-found') {
       const { renderNotFound } = await import('./website-page.js');
+      cachePublicly(res);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('X-Robots-Tag', 'noindex,follow');
       return res.status(404).send(await renderNotFound());
     }
     if (req.method === 'GET' && action === 'sitemap') {
+      cachePublicly(res);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       const links = publicPaths.map(path => `<url><loc>${SITE_ORIGIN}${path}</loc><xhtml:link rel="alternate" hreflang="de" href="${SITE_ORIGIN}${path}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE_ORIGIN}${path}?lang=en"/></url><url><loc>${SITE_ORIGIN}${path}?lang=en</loc><xhtml:link rel="alternate" hreflang="de" href="${SITE_ORIGIN}${path}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE_ORIGIN}${path}?lang=en"/></url>`).join('');
       return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${links}</urlset>`);
@@ -22,10 +31,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!publicPaths.includes(path)) return res.status(404).send('Not found');
       const language = req.query.lang === 'en' ? 'en' : 'de';
       const { renderWebsitePage } = await import('./website-page.js');
+      const html = await renderWebsitePage(path, language, await readPublishedWebsite());
+      cachePublicly(res);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      return res.status(200).send(await renderWebsitePage(path, language, await readPublishedWebsite()));
+      return res.status(200).send(html);
     }
-    if (req.method === 'GET' && action === 'public') return res.status(200).json({ document: await readPublishedWebsite() });
+    if (req.method === 'GET' && action === 'public') {
+      const document = await readPublishedWebsite();
+      cachePublicly(res);
+      return res.status(200).json({ document });
+    }
     if (action === 'upload' && req.method === 'POST') {
       const { handleUpload } = await import('@vercel/blob/client');
       const result = await handleUpload({
@@ -50,6 +65,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(404).json({ error: 'Unknown website action' });
   } catch (error: any) {
     console.error('website action failed', action, error.message);
+    res.setHeader('Cache-Control', 'no-store');
+    res.removeHeader('Vercel-CDN-Cache-Control');
     return res.status(error.statusCode || 500).json({ error: error.message || 'Website-Aktion fehlgeschlagen' });
   }
 }

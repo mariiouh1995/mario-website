@@ -2,13 +2,15 @@ import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router';
 import { useSiteDocument } from '../../content/use-site-document';
 import { getSeo, SITE_ORIGIN } from '../../content/seo';
+import { imageUrl, resolveSiteAsset } from '../../content/media';
 export function SEO({ title, description, canonical, ogImage, lang = 'de' }: { title: string; description: string; canonical?: string; ogImage?: string; lang?: string; keywords?: string }) {
   const { pathname } = useLocation();
   const seo = getSeo(canonical || pathname, lang, useSiteDocument());
   const heading = seo?.title || title;
   const text = seo?.description || description;
   const url = seo?.canonical || SITE_ORIGIN + pathname;
-  const image = seo?.image || ogImage;
+  const source = seo?.image || ogImage;
+  const image = source ? imageUrl(resolveSiteAsset(source), 1200) : source;
   return <Helmet htmlAttributes={{ lang }}>
     <title>{heading}</title><meta name="description" content={text} />
     <link rel="canonical" href={url} />

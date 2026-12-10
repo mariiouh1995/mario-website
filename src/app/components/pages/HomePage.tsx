@@ -13,6 +13,7 @@ import { useImages } from "../useImages";
 import { MasonryGrid } from "../MasonryGrid";
 import { usePageContent } from "../storyblok";
 import { RegionalSection } from '../RegionalSection';
+import { imageUrl } from '../../../content/media';
 
 const LOGO_URL = "https://ik.imagekit.io/r2yqrg6np/68e54b92f722d45170d60f24_Logo%20MS.svg";
 const HERO_VIDEO_FALLBACK = "https://ik.imagekit.io/r2yqrg6np/Wedding%20Clip%20fu%CC%88r%20Wesbeite_ProRes422_1080p.mp4?updatedAt=1773071703884";
@@ -124,7 +125,7 @@ export function HomePage() {
           playsInline
           className="absolute inset-0 w-full h-full object-cover"
           src={getAsset('hero_video', HERO_VIDEO_FALLBACK)}
-          poster={getAsset('hero_image', FALLBACK_IMAGES.hero)}
+          poster={imageUrl(getAsset('hero_image', FALLBACK_IMAGES.hero), 1920)}
         />
         <div className="absolute inset-0 bg-black/40" />
 

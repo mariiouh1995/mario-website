@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useSiteDocument } from '../../../content/use-site-document';
+import { resolveSiteAsset } from '../../../content/media';
 import type { Language } from '../translations';
 import { ICON_MAP, type IconComponent } from './icon-map';
 
@@ -12,7 +13,7 @@ export function usePageContent(pageKey: string, lang: Language) {
   }, [content, lang]);
   const getAsset = useCallback((key: string, fallback: string): string => {
     const value = content?.[key];
-    return typeof value === 'string' && value ? value : value?.filename || fallback;
+    return resolveSiteAsset(typeof value === 'string' && value ? value : value?.filename || fallback);
   }, [content]);
   const getIcon = useCallback((key: string, fallback: IconComponent): IconComponent => {
     const name = String(content?.[key] || '').toLowerCase();
