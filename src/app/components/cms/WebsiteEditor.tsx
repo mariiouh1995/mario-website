@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { upload } from '@vercel/blob/client';
+import { uploadMedia } from '../../../content/media-upload';
 import { Check, ExternalLink, Eye, Globe, ImagePlus, Images, Monitor, MousePointer2, Plus, RefreshCw, Save, Search, Smartphone, Trash2, Undo2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { collectMedia, type SiteDocument, type SiteEdit, type SiteMedia, type SiteStory } from '../../../content/site-content';
@@ -125,8 +125,8 @@ export function WebsiteEditor({ password }: { password: string }) {
     if (!doc) return null;
     setProgress(0);
     try {
-      const blob = await upload(`website/${file.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`, file, { access: 'public', handleUploadUrl: '/api/website?action=upload', clientPayload: JSON.stringify({ password }), multipart: file.size > 5 * 1024 * 1024, onUploadProgress: event => setProgress(Math.round(event.percentage)) });
-      const medium: SiteMedia = { url: blob.url, name: file.name, type: file.type.startsWith('video/') ? 'video' : 'image' };
+      const uploaded = await uploadMedia(file, password, setProgress);
+      const medium: SiteMedia = { url: uploaded.url, name: file.name, type: uploaded.type };
       const current = docRef.current!;
       update({ ...current, media: [...current.media, medium] });
       toast.success('Medium hochgeladen');

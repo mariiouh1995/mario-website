@@ -17,7 +17,7 @@ import { ConsentVideo } from '../ConsentVideo';
 import { useImages } from "../useImages";
 import { GoogleReviewsGrid } from "../GoogleReviews";
 import { RegionalSection } from '../RegionalSection';
-import { imageUrl } from '../../../content/media';
+import { HeroVideo } from '../HeroVideo';
 
 const HERO_VIDEO = "https://ik.imagekit.io/r2yqrg6np/Lo%CC%88wenClip_fu%CC%88r_Webseite_compressed.mp4?updatedAt=1773077988312";
 
@@ -122,14 +122,9 @@ export function WeddingsPage() {
 
       {/* Hero */}
       <section ref={heroRef} className="relative h-[40vh] min-h-[280px] md:h-[70vh] md:min-h-[500px] overflow-hidden">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
+        <HeroVideo
           src={getAsset("hero_video", HERO_VIDEO)}
-          poster={imageUrl(getAsset("hero_image", IMAGES.hero), 1920)}
+          poster={getAsset("hero_image", IMAGES.hero)}
         />
         <motion.div
           className="relative h-full flex flex-col items-center justify-center text-center px-4"

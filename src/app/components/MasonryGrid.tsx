@@ -1,7 +1,7 @@
 import { useCallback, type CSSProperties } from "react";
 import { motion } from "motion/react";
 import { SectionReveal } from "./SectionReveal";
-import { imageSrcSet, imageUrl } from "../../content/media";
+import { imageSrcSet } from "../../content/media";
 
 interface GalleryImage {
   src: string;
@@ -52,7 +52,7 @@ export function MasonryGrid({
               <div>
                 <img
                   data-cms-gallery-image={img.src}
-                  src={imageUrl(img.src, 800)}
+                  src={img.src}
                   srcSet={imageSrcSet(img.src)}
                   sizes={sizes}
                   alt={img.alt}

@@ -11,8 +11,9 @@ import { useContactModal, type InquiryCategory } from "./ContactModal";
 import { restoreConsentFromStorage, trackPageView } from "./analytics";
 import { WebsiteSurface } from './cms/WebsiteSurface';
 import { publicPaths } from '../../content/seo';
+import { resolveSiteAsset } from '../../content/media';
 
-const LOGO_URL = "https://ik.imagekit.io/r2yqrg6np/68e54b92f722d45170d60f24_Logo%20MS.svg";
+const LOGO_URL = resolveSiteAsset("https://ik.imagekit.io/r2yqrg6np/68e54b92f722d45170d60f24_Logo%20MS.svg");
 
 /** Global camera shutter flash on CTA button clicks */
 function useCameraFlashGlobal() {

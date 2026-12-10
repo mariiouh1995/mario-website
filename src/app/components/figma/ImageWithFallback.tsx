@@ -1,5 +1,5 @@
 import React, { useState, type CSSProperties } from 'react'
-import { imageSrcSet, imageUrl, resolveSiteAsset } from '../../../content/media';
+import { imageSrcSet, resolveSiteAsset } from '../../../content/media';
 import { getImageFraming, positionCss } from '../../../content/image-framing';
 import { useSiteDocument } from '../../../content/use-site-document';
 
@@ -11,7 +11,9 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
   const { media } = useSiteDocument();
 
   // Content images sit in columns on larger screens; full-bleed callers pass sizes="100vw".
-  const { src, alt, style, className, fetchPriority, sizes = '(min-width: 768px) 50vw, 100vw', srcSet, ...rest } = props
+  // Images load when they approach the viewport (fewer library requests for visitors who do not
+  // scroll); heroes that pass fetchPriority="high" load immediately.
+  const { src, alt, style, className, fetchPriority, sizes = '(min-width: 768px) 50vw, 100vw', srcSet, loading = fetchPriority === 'high' ? 'eager' : 'lazy', ...rest } = props
   const priority = fetchPriority ? { fetchpriority: fetchPriority } : {};
   const source = src ? resolveSiteAsset(src) : src;
   const framing = getImageFraming(source || '', media);
@@ -27,6 +29,8 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
       </div>
     </div>
   ) : (
-    <img src={imageUrl(source, 1600)} srcSet={srcSet ?? imageSrcSet(source)} sizes={sizes} alt={alt} className={className} style={imageStyle} data-image-framing="" {...priority} {...rest} onError={event => { setFailedSource(source || ''); rest.onError?.(event); }} />
+    // src keeps the canonical URL (the CMS editor maps it to content and framing); browsers load
+    // the width chosen from srcset instead.
+    <img src={source} srcSet={srcSet ?? imageSrcSet(source)} sizes={sizes} loading={loading} alt={alt} className={className} style={imageStyle} data-image-framing="" {...priority} {...rest} onError={event => { setFailedSource(source || ''); rest.onError?.(event); }} />
   )
 }

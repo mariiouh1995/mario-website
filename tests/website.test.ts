@@ -7,29 +7,42 @@ import { getImageFraming, positionCss, setImageFraming, validImageFraming } from
 import { applyRelaunch, withRelaunchDefaults } from '../src/content/relaunch';
 import { validatePublicInquiry } from '../src/content/inquiry';
 import { alignOriginalLayoutCopy } from '../src/content/original-layout-copy';
-import { imageSrcSet, imageUrl, mapAssets, resolveSiteAsset } from '../src/content/media';
+import { imageSrcSet, imageUrl, mapAssets, MEDIA_LIBRARY_ORIGIN, resolveSiteAsset } from '../src/content/media';
 import mediaMap from '../src/content/media-map.json' with { type: 'json' };
 
-test('media resolves Blob copies to ImageKit originals and hero clips to local videos', () => {
+test('old Blob copies and ImageKit originals resolve to the media library', () => {
   const entries = Object.entries(mediaMap as Record<string, string>);
-  const blobHosted = /\.vercel-storage\.com\//;
   for (const [original, copy] of entries) {
     const resolved = resolveSiteAsset(copy);
-    assert.doesNotMatch(resolved, blobHosted, copy);
+    assert.ok(resolved.startsWith(MEDIA_LIBRARY_ORIGIN), `${copy} -> ${resolved}`);
+    assert.equal(resolveSiteAsset(original), resolved, 'original and old copy resolve alike');
     assert.equal(resolveSiteAsset(resolved), resolved, 'resolving is idempotent');
-    if (!original.includes('.mp4')) assert.equal(resolved, original);
+    assert.match(resolved, original.includes('.mp4') ? /\/library\/videos\/[a-z]+-hero-v1\.mp4$/ : /\/(w2560\.webp|original\.(svg|gif))$/);
   }
-  const videos = entries.filter(([original]) => original.includes('.mp4'));
-  assert.deepEqual(videos.map(([, copy]) => resolveSiteAsset(copy)).sort(), ['/videos/loewen-hero-v1.mp4', '/videos/madeira-hero-v1.mp4', '/videos/wedding-hero-v1.mp4']);
-  assert.deepEqual(videos.map(([original]) => resolveSiteAsset(original)).sort(), ['/videos/loewen-hero-v1.mp4', '/videos/madeira-hero-v1.mp4', '/videos/wedding-hero-v1.mp4']);
-  const [image, imageCopy] = entries.find(([original]) => original.includes('.jpg'))!;
-  assert.deepEqual(mapAssets({ hero: imageCopy, title: 'Hochzeit' }), { hero: image, title: 'Hochzeit' });
+  const videos = entries.filter(([original]) => original.includes('.mp4')).map(([, copy]) => resolveSiteAsset(copy).split('/').pop()).sort();
+  assert.deepEqual(videos, ['loewen-hero-v1.mp4', 'madeira-hero-v1.mp4', 'wedding-hero-v1.mp4']);
+  const [, imageCopy] = entries.find(([original]) => original.includes('.jpg'))!;
+  assert.deepEqual(mapAssets({ hero: imageCopy, title: 'Hochzeit' }), { hero: resolveSiteAsset(imageCopy), title: 'Hochzeit' });
+  assert.equal(resolveSiteAsset('https://example.com/a.jpg'), 'https://example.com/a.jpg');
 });
-test('ImageKit images are resized without upscaling while other assets stay untouched', () => {
+test('library images pick the smallest sufficient width', () => {
+  const largest = MEDIA_LIBRARY_ORIGIN + 'library/r52-0800-d46861d3/w2560.webp';
+  assert.equal(imageUrl(largest, 160), MEDIA_LIBRARY_ORIGIN + 'library/r52-0800-d46861d3/w400.webp');
+  assert.equal(imageUrl(largest, 800), MEDIA_LIBRARY_ORIGIN + 'library/r52-0800-d46861d3/w800.webp');
+  assert.equal(imageUrl(largest, 1200), MEDIA_LIBRARY_ORIGIN + 'library/r52-0800-d46861d3/w1600.webp');
+  assert.equal(imageUrl(largest, 4000), largest);
+  assert.equal(imageSrcSet(largest), ['400', '800', '1600', '2560'].map(width => `${MEDIA_LIBRARY_ORIGIN}library/r52-0800-d46861d3/w${width}.webp ${width}w`).join(', '));
+  const upload = MEDIA_LIBRARY_ORIGIN + 'uploads/hochzeit-1a2b3c4d5e/w2560.jpg';
+  assert.equal(imageUrl(upload, 800), MEDIA_LIBRARY_ORIGIN + 'uploads/hochzeit-1a2b3c4d5e/w800.jpg');
+  const logo = MEDIA_LIBRARY_ORIGIN + 'library/logo-ms-12345678/original.svg';
+  assert.equal(imageUrl(logo, 800), logo);
+  assert.equal(imageSrcSet(logo), undefined);
+});
+test('images still on ImageKit are resized there without upscaling', () => {
   assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/Other/a.jpg?updatedAt=1', 800), 'https://ik.imagekit.io/r2yqrg6np/Other/a.jpg?updatedAt=1&tr=w-800,c-at_max,q-80');
   assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/a.jpg', 160), 'https://ik.imagekit.io/r2yqrg6np/a.jpg?tr=w-160,c-at_max,q-80');
   assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/Logo%20MS.svg', 800), 'https://ik.imagekit.io/r2yqrg6np/Logo%20MS.svg');
-  assert.equal(imageUrl('/videos/wedding-hero-v1.mp4', 800), '/videos/wedding-hero-v1.mp4');
+  assert.equal(imageUrl(MEDIA_LIBRARY_ORIGIN + 'library/videos/wedding-hero-v1.mp4', 800), MEDIA_LIBRARY_ORIGIN + 'library/videos/wedding-hero-v1.mp4');
   assert.equal(imageUrl('https://ik.imagekit.io/r2yqrg6np/a.jpg?tr=w-100', 800), 'https://ik.imagekit.io/r2yqrg6np/a.jpg?tr=w-100');
   assert.equal(imageUrl(undefined, 800), undefined);
   assert.match(imageSrcSet('https://ik.imagekit.io/r2yqrg6np/a.jpg')!, /tr=w-480,c-at_max,q-80 480w, .* 2560w$/);

@@ -10,6 +10,7 @@ import { useContactModal } from "../ContactModal";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
 import { FAQSection } from "../FAQSection";
+import { HeroVideo } from "../HeroVideo";
 
 const HERO_VIDEO = "https://ik.imagekit.io/r2yqrg6np/Madeira%20Clip%20fu%CC%88r%20Webseite.mp4?updatedAt=1773024774420";
 
@@ -230,14 +231,7 @@ export function AboutPage() {
 
       {/* Video Hero */}
       <section ref={heroRef} className="relative h-[40vh] min-h-[280px] md:h-[70vh] md:min-h-[500px] overflow-hidden">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
-          src={getAsset("hero_video", HERO_VIDEO)}
-        />
+        <HeroVideo src={getAsset("hero_video", HERO_VIDEO)} />
         <motion.div
           className="relative h-full flex flex-col items-center justify-center text-center px-4"
           style={{ y: heroTextY, opacity: heroOpacity }}

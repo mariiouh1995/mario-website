@@ -26,11 +26,6 @@
       "continue": true
     },
     {
-      "src": "^/videos/[^/]+\\.mp4$",
-      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
-      "continue": true
-    },
-    {
       "src": "/api/(.*)",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow",

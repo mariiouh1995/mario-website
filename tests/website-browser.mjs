@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { del } from '@vercel/blob';
+import { del, list } from '@vercel/blob';
 process.loadEnvFile('.env.local');
 const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:5180';
 const browser = await chromium.launch({ headless: true });
@@ -77,4 +77,13 @@ try {
   console.log('Runtime errors:', errors);
   console.log('CMS errors:', await page.locator('.cms-error,.cms-loading').allTextContents());
   throw error;
-} finally { if (uploadedUrl) await del(uploadedUrl, { token: process.env.BLOB_READ_WRITE_TOKEN }); await browser.close(); }
+} finally {
+  // Uploads land in the mario-media library as uploads/<id>/w400…w2560; remove the whole folder.
+  const token = process.env.MEDIA_BLOB_READ_WRITE_TOKEN;
+  if (uploadedUrl && token) {
+    const prefix = new URL(uploadedUrl).pathname.slice(1).replace(/[^/]+$/, '');
+    const { blobs } = await list({ prefix, token });
+    if (blobs.length) await del(blobs.map(blob => blob.url), { token });
+  }
+  await browser.close();
+}

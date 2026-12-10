@@ -34,16 +34,19 @@ The Vercel routes intentionally render public pages before checking static files
   and remove images. Imported duplicates are handled as one image per gallery.
   Removing a gallery image keeps its media file available elsewhere. All changes
   remain in the draft until Publish. Gallery order is no longer randomized.
-- Images are delivered from ImageKit (`ik.imagekit.io/r2yqrg6np`). Stored Vercel
-  Blob URLs from the earlier import resolve back to their ImageKit originals through
-  `src/content/media-map.json`; `imageUrl`/`imageSrcSet` in `src/content/media.ts`
-  request resized WebP/AVIF versions instead of the full-size originals.
-- The three hero clips are compressed copies (1280 px, H.264, no audio) in
-  `public/videos`, cached for a year. Replace a clip under a new `-v2` file name
-  and update the mapping in `src/content/media.ts`.
-- New media uploads in the admin still go to Vercel Blob (`BLOB_READ_WRITE_TOKEN`)
-  and fail while that store is blocked. ImageKit sync adds images to the draft
-  without deleting manually edited content.
+- Media are served from the `mario-media` Blob store in Julius' Vercel Pro team
+  (service code: private repo `bthginfo/mario-media`). Every image exists as
+  `w400|w800|w1600|w2560.webp` (or `.jpg`); `imageUrl`/`imageSrcSet` in
+  `src/content/media.ts` choose the width per placement. Files are immutable and cached
+  for a year.
+- Stored URLs from the former Blob store (`media-map.json`) and ImageKit originals
+  (`media-library.json`, written by the one-time migration) resolve to the library.
+  Images added later through the ImageKit sync stay on ImageKit and are resized there.
+- Admin uploads go from the browser to the library via
+  `https://mario-media.vercel.app/api/upload`, which checks the admin password against
+  `/api/admin-verify`. Photos are compressed in the browser first (four WebP widths,
+  metadata removed); SVG/GIF and videos (max. 60 MB) are uploaded unchanged, so compress
+  videos beforehand (e.g. 1280 px, H.264, no audio). The hero clips are such copies.
 - Public packages show prices on request. Historical CRM services, prices,
   payments, offers, portal tokens and Google Drive integrations are preserved.
 
@@ -56,7 +59,8 @@ preview routes are not tracked. Consent expires after 180 days and can be withdr
 Run `npm run test:website` for unit tests. With the local API running, use
 `node tests/seo.mjs`, `node tests/website-api.mjs`, `node tests/crm-read.mjs`,
 `node tests/website-browser.mjs` and `node tests/consent-browser.mjs` for integration
-checks. The browser upload test removes its temporary Blob afterward. Tests do
+checks. The browser upload test removes its temporary upload folder afterward when
+`MEDIA_BLOB_READ_WRITE_TOKEN` (the mario-media store token) is set. Tests do
 not send customer emails. Backups, credentials and screenshots are gitignored.
 
 `node tests/ui-regressions.mjs` checks modal keyboard controls, responsive CRM

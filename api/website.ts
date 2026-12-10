@@ -41,20 +41,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       cachePublicly(res);
       return res.status(200).json({ document });
     }
-    if (action === 'upload' && req.method === 'POST') {
-      const { handleUpload } = await import('@vercel/blob/client');
-      const result = await handleUpload({
-        body: req.body, request: req,
-        onBeforeGenerateToken: async (pathname, clientPayload) => {
-          const payload = JSON.parse(clientPayload || '{}');
-          if (!process.env.ADMIN_PASSWORD || payload.password !== process.env.ADMIN_PASSWORD) throw new Error('Unauthorized');
-          if (!pathname.startsWith('website/')) throw new Error('Ungültiger Upload-Pfad');
-          return { allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'], maximumSizeInBytes: 500 * 1024 * 1024, addRandomSuffix: true };
-        },
-        onUploadCompleted: async () => {},
-      });
-      return res.status(200).json(result);
-    }
     if (!process.env.ADMIN_PASSWORD) return res.status(503).json({ error: 'ADMIN_PASSWORD ist nicht eingerichtet.' });
     if (req.headers['x-admin-password'] !== process.env.ADMIN_PASSWORD) return res.status(401).json({ error: 'Unauthorized' });
     if (action === 'admin' && req.method === 'GET') return res.status(200).json(await readWebsite());

@@ -3,10 +3,19 @@ import { useLocation } from 'react-router';
 import { useLanguage } from '../LanguageContext';
 import { getSiteDocument, setSiteDocument, subscribeSite } from '../../../content/site-client';
 import type { SiteDocument, SiteEdit } from '../../../content/site-content';
-import { resolveSiteAsset } from '../../../content/media';
+import { imageSrcSet, resolveSiteAsset } from '../../../content/media';
 import { publicPaths } from '../../../content/seo';
 
 export const publicPages = publicPaths;
+// Images carry their canonical URL in src and the sized library versions in srcset (which the
+// browser prefers), so an edited src must replace srcset as well.
+const setMediaAttribute = (element: Element, attribute: string, value: string) => {
+  element.setAttribute(attribute, value);
+  if (element instanceof HTMLImageElement && attribute === 'src') {
+    const srcset = imageSrcSet(value);
+    if (srcset) element.setAttribute('srcset', srcset); else element.removeAttribute('srcset');
+  }
+};
 const selectorFor = (element: Element): string => {
   if (element.id === 'root') return '#root';
   if (!element.parentElement) return '';
@@ -43,7 +52,7 @@ export function WebsiteSurface() {
       for (const element of root.querySelectorAll('img, video, source')) {
         for (const attribute of ['src', 'poster']) {
           const url = element.getAttribute(attribute);
-          if (url && resolveSiteAsset(url) !== url) element.setAttribute(attribute, resolveSiteAsset(url));
+          if (url && resolveSiteAsset(url) !== url) setMediaAttribute(element, attribute, resolveSiteAsset(url));
         }
       }
       for (const element of root.querySelectorAll<HTMLElement>('[data-cms-video-src] iframe')) element.style.pointerEvents = preview && editing ? 'none' : '';
@@ -59,7 +68,7 @@ export function WebsiteSurface() {
         } else if (edit.attribute) {
           const original = originalAttr(element, edit.attribute);
           if (original === edit.original && element.getAttribute(edit.attribute) !== edit.value) {
-            element.setAttribute(edit.attribute, edit.value);
+            setMediaAttribute(element, edit.attribute, edit.value);
             if (element instanceof HTMLVideoElement && ['src', 'poster'].includes(edit.attribute)) element.load();
           }
         }
@@ -162,7 +171,7 @@ export function WebsiteSurface() {
         try {
           const element = document.querySelector(edit.selector);
           if (edit.kind === 'text') { const node = element?.childNodes[edit.index ?? 0]; if (node?.nodeType === Node.TEXT_NODE) node.nodeValue = edit.original; }
-          else if (element && edit.attribute) element.setAttribute(edit.attribute, edit.original);
+          else if (element && edit.attribute) setMediaAttribute(element, edit.attribute, edit.original);
         } catch { /* An element may have been removed from a dynamic list. */ }
       }
       setSiteDocument(doc);

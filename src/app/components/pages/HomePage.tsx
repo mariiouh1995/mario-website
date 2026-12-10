@@ -13,9 +13,11 @@ import { useImages } from "../useImages";
 import { MasonryGrid } from "../MasonryGrid";
 import { usePageContent } from "../storyblok";
 import { RegionalSection } from '../RegionalSection';
-import { imageUrl } from '../../../content/media';
+import { resolveSiteAsset } from '../../../content/media';
+import { HeroVideo } from '../HeroVideo';
 
-const LOGO_URL = "https://ik.imagekit.io/r2yqrg6np/68e54b92f722d45170d60f24_Logo%20MS.svg";
+const LOGO_URL = resolveSiteAsset("https://ik.imagekit.io/r2yqrg6np/68e54b92f722d45170d60f24_Logo%20MS.svg");
+const WYLDWORKS_LOGO_URL = resolveSiteAsset("https://ik.imagekit.io/r2yqrg6np/6851b6da73c459c55e3e5dd9_WYLDWORKS..svg");
 const HERO_VIDEO_FALLBACK = "https://ik.imagekit.io/r2yqrg6np/Wedding%20Clip%20fu%CC%88r%20Wesbeite_ProRes422_1080p.mp4?updatedAt=1773071703884";
 
 const FALLBACK_IMAGES = {
@@ -118,14 +120,9 @@ export function HomePage() {
 
       {/* Hero Section */}
       <section ref={heroRef} className="relative h-[45vh] min-h-[350px] md:h-screen md:min-h-[600px] overflow-hidden">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
+        <HeroVideo
           src={getAsset('hero_video', HERO_VIDEO_FALLBACK)}
-          poster={imageUrl(getAsset('hero_image', FALLBACK_IMAGES.hero), 1920)}
+          poster={getAsset('hero_image', FALLBACK_IMAGES.hero)}
         />
         <div className="absolute inset-0 bg-black/40" />
 
@@ -468,7 +465,7 @@ export function HomePage() {
                 className="inline-flex flex-col items-center gap-3 no-underline group mt-1"
               >
                 <img
-                  src="https://ik.imagekit.io/r2yqrg6np/6851b6da73c459c55e3e5dd9_WYLDWORKS..svg"
+                  src={WYLDWORKS_LOGO_URL}
                   alt="WYLDWORKS Logo"
                   className="h-6 w-auto object-contain opacity-60 group-hover:opacity-100 transition-opacity"
                 />

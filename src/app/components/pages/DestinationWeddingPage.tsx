@@ -31,7 +31,7 @@ export function DestinationWeddingPage() {
       />
 
       <section className="relative min-h-[68vh] overflow-hidden bg-black text-white">
-        <ImageWithFallback src={getAsset('hero_image', HERO_IMAGE)} alt="Destination Wedding Fotografie" className="absolute inset-0 w-full h-full object-cover opacity-65" sizes="100vw" />
+        <ImageWithFallback src={getAsset('hero_image', HERO_IMAGE)} alt="Destination Wedding Fotografie" className="absolute inset-0 w-full h-full object-cover opacity-65" sizes="100vw" fetchPriority="high" />
         <div className="absolute inset-0 bg-black/35" />
         <div className="relative max-w-7xl mx-auto px-4 py-28 md:py-40">
           <p className="text-white/70 text-[0.75rem] tracking-[0.3em] uppercase mb-5">Destination Wedding</p>
