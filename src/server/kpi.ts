@@ -5,7 +5,8 @@ import * as crm from '../../api/crm-db.js';
 import { aggregateCrm, berlinDay, EMPTY_STORE, period, previousPeriod, TRACKING_STARTED, validateAnalysis, validateProfile, type KpiStore, type Period } from '../content/kpi.js';
 
 const property = 'properties/521522654';
-function authorized(req: VercelRequest) {
+type KpiRequest = Pick<VercelRequest, 'method' | 'headers' | 'query' | 'body'>;
+function authorized(req: KpiRequest) {
   const expected = process.env.ADMIN_PASSWORD || ''; const supplied = String(req.headers['x-admin-password'] || '');
   const a = Buffer.from(expected), b = Buffer.from(supplied); return !!expected && a.length === b.length && timingSafeEqual(a,b);
 }
@@ -79,7 +80,7 @@ export async function buildReport(range: Period) {
       'Zu Kunden übernommen bezieht sich auf Anfragen aus dem gewählten Zeitraum mit verknüpftem CRM-Kunden, nicht auf bestätigte Buchungen.',
       'Zahlungseingänge sind erfasste Zahlungen nach Zahlungsdatum, kein berechneter Auftragsumsatz.']};
 }
-export default async function handler(req: VercelRequest,res: VercelResponse) {
+export default async function handler(req: KpiRequest,res: VercelResponse) {
   res.removeHeader?.('Access-Control-Allow-Origin');
   res.setHeader('Cache-Control','private, no-store'); res.setHeader('X-Robots-Tag','noindex, nofollow');
   if(!authorized(req)) return res.status(401).json({error:'Bitte im Adminbereich anmelden.'});
