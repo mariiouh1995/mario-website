@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { google } from 'googleapis';
+import { analyticsConnection, analyticsFailure } from './kpi-analytics-auth.js';
 import * as crm from '../../api/crm-db.js';
 import { aggregateCrm, berlinDay, EMPTY_STORE, period, previousPeriod, stableJson, TRACKING_STARTED, validateAnalysis, validateProfile, type KpiStore, type Period } from '../content/kpi.js';
 
@@ -27,22 +28,11 @@ async function saveStore(store: KpiStore, revision: number) {
   if (!rows.length) throw Object.assign(new Error('Der Datenstand wurde inzwischen geändert. Bitte aktualisieren; deine Eingabe bleibt erhalten.'), { status: 409 });
   return next;
 }
-function analyticsAuth() {
-  // Reuse only already configured credentials. No new scopes, keys or permissions are granted here.
-  const clientId = process.env.GOOGLE_ANALYTICS_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_ANALYTICS_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
-  const refreshToken = process.env.GOOGLE_ANALYTICS_REFRESH_TOKEN || process.env.GOOGLE_REFRESH_TOKEN;
-  if (clientId && clientSecret && refreshToken) { const auth = new google.auth.OAuth2(clientId, clientSecret); auth.setCredentials({refresh_token:refreshToken}); return auth; }
-  const raw = process.env.GOOGLE_ANALYTICS_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (!raw) return null;
-  const credentials = JSON.parse(raw); if (credentials.private_key) credentials.private_key = credentials.private_key.replace(/\\n/g,'\n');
-  return new google.auth.GoogleAuth({ credentials, scopes:['https://www.googleapis.com/auth/analytics.readonly'] });
-}
 function values(data: any) { return Object.fromEntries((data.metricHeaders || []).map((header: any,index: number)=>[header.name,Number(data.rows?.[0]?.metricValues?.[index]?.value || 0)])); }
 async function analytics(range: Period) {
   const blank = { status:'unavailable', message:'Analytics benötigt einen freigegebenen Lesezugriff. Die Anmeldung bei Google im Browser allein verbindet noch keine Server-API.', current:null, previous:null, daily:[], channels:[], realtime:null, realtimeStatus:'unavailable', trackingStarted:TRACKING_STARTED };
   try {
-    const auth = analyticsAuth(); if (!auth) return blank;
+    const {auth,connection} = analyticsConnection(); if (!auth) return {...blank,connection};
     const api = google.analyticsdata({version:'v1beta',auth});
     const request = async (date: Period, metrics: string[], dimensions: string[] = [], extra: any = {}) => (await api.properties.runReport({property, requestBody:{dateRanges:[{startDate:date.start,endDate:date.end}], metrics:metrics.map(name=>({name})),dimensions:dimensions.map(name=>({name})), ...extra}}, {timeout:14000,retry:false})).data;
     const before = previousPeriod(range);
@@ -54,12 +44,15 @@ async function analytics(range: Period) {
       request(range,['sessions'],['sessionDefaultChannelGroup'],{orderBys:[{metric:{metricName:'sessions'},desc:true}],limit:12}),
       api.properties.runRealtimeReport({property,requestBody:{metrics:[{name:'activeUsers'}]}},{timeout:14000,retry:false}).then(r=>r.data),
     ]);
-    if (reports[0].status !== 'fulfilled') return {...blank,message:'Google Analytics ist derzeit nicht abrufbar. Lesezugriff, aktivierte Data API und Konto-Verbindung prüfen.'};
+    if (reports[0].status !== 'fulfilled') {
+      const failure=analyticsFailure(reports[0].reason);
+      return {...blank,message:failure.message,connection:{...connection,reason:failure.reason}};
+    }
     const get = (index: number) => reports[index].status === 'fulfilled' ? (reports[index] as PromiseFulfilledResult<any>).value : null;
     const metric = (index: number) => { const data=get(index); return data ? values(data) : null; };
     const events = (index: number) => { const data=get(index); if(!data) return null; const result={inquiry_start:0,generate_lead:0}; for(const row of data.rows || []) { const name=row.dimensionValues?.[0]?.value; if(name in result) (result as any)[name]=Number(row.metricValues?.[0]?.value||0); } return result; };
     const total = (index: number, eventIndex: number) => { const data=metric(index), counts=events(eventIndex); return data ? {users:data.totalUsers,sessions:data.sessions,views:data.screenPageViews,starts:counts?.inquiry_start??null,leads:counts?.generate_lead??null}:null; };
-    return {status:'connected',message:'Google Analytics Data API · nur aggregierte Messwerte',current:total(0,2),previous:total(1,3),trackingStarted:TRACKING_STARTED,
+    return {status:'connected',message:'Google Analytics Data API · nur aggregierte Messwerte',connection:{...connection,reason:null},current:total(0,2),previous:total(1,3),trackingStarted:TRACKING_STARTED,
       daily:(get(4)?.rows || []).map((r:any)=>({date:r.dimensionValues[0].value.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'),sessions:Number(r.metricValues[0].value),views:Number(r.metricValues[1].value)})),
       dailyStatus:get(4)?'connected':'unavailable',
       channels:(get(5)?.rows || []).map((r:any)=>({name:r.dimensionValues[0].value,sessions:Number(r.metricValues[0].value)})),channelsStatus:get(5)?'connected':'unavailable',
