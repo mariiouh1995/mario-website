@@ -1011,6 +1011,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!ensureAdmin(req, res)) return;
 
+    if (action.startsWith('kpi-')) {
+      const { default: kpiHandler } = await import('../src/server/kpi.js');
+      return await kpiHandler({ method: req.method, headers: req.headers, query: { ...req.query, action: action.slice(4) }, body: req.body }, res);
+    }
+
     if (req.method === "GET" && action === "bootstrap") {
       const [inquiries, customers, serviceCatalog, offers] = await Promise.all([crm.listInquiries(), crm.listCustomers(), crm.getServiceCatalog(), crm.listOffers()]);
       return res.status(200).json({ inquiries, customers, offers, workflow: crm.WORKFLOW, mailTemplates: crm.MAIL_TEMPLATES, serviceCatalog });

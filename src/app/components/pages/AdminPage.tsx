@@ -33,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 
+const KpiDashboard = lazy(() => import('../KpiDashboard').then(module => ({ default: module.KpiDashboard })));
 const WebsiteEditor = lazy(() => import('../cms/WebsiteEditor').then(module => ({ default: module.WebsiteEditor })));
 
 type CustomerStatus =
@@ -640,7 +641,7 @@ export function AdminPage() {
   const [confirmBody, setConfirmBody] = useState("");
   const [confirmAttachmentUrl, setConfirmAttachmentUrl] = useState("");
   const [confirmAttachmentName, setConfirmAttachmentName] = useState("");
-  const [view, setView] = useState<"dashboard" | "customerDetail" | "inquiryDetail" | "customersList" | "inquiriesList" | "offerDetail" | "offers" | "calendar" | "services" | "website">("dashboard");
+  const [view, setView] = useState<"dashboard" | "customerDetail" | "inquiryDetail" | "customersList" | "inquiriesList" | "offerDetail" | "offers" | "calendar" | "services" | "website" | "kpi">(() => new URLSearchParams(window.location.search).get("ansicht") === "kpi" ? "kpi" : "dashboard");
   const [selectedOfferId, setSelectedOfferId] = useState("");
   const [offerDraft, setOfferDraft] = useState<Offer | null>(null);
   const [offerPdfPreviewUrl, setOfferPdfPreviewUrl] = useState("");
@@ -1568,6 +1569,8 @@ export function AdminPage() {
     );
   }
 
+  if (view === 'kpi') return <Suspense fallback={<p className="p-8 text-sm">KPI-Dashboard wird geladen …</p>}><KpiDashboard password={adminPassword} onBack={() => setView('dashboard')} onInquiries={() => setView('inquiriesList')} /></Suspense>;
+
   if (view === 'website') return (
     <div className="min-h-screen bg-white px-3 sm:px-6">
       <Toaster position="top-right" richColors closeButton />
@@ -1631,6 +1634,7 @@ export function AdminPage() {
                 </>
               )}
             </div>
+            <button onClick={() => setView('kpi')} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-2 text-sm text-white/80"><LayoutDashboard className="w-4 h-4" /> Kennzahlen</button>
             <button onClick={() => setView('website')} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-2 text-sm text-white/80"><Globe className="w-4 h-4" /> Website</button>
             <button onClick={() => setView("services")} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-2 text-sm text-white/80"><ListChecks className="w-4 h-4" /> Leistungen</button>
             <button onClick={() => setView("offers")} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-2 text-sm text-white/80"><FileText className="w-4 h-4" /> Angebote</button>

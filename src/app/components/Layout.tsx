@@ -116,6 +116,8 @@ export function Layout() {
     { path: "/ueber-mich", label: t.nav.about },
   ];
 
+  if (location.pathname === "/admin") return <Outlet />;
+
   return (
     <div className="min-h-screen flex flex-col" style={{ fontFamily: "'Montserrat', sans-serif" }}>
       <StructuredData />
