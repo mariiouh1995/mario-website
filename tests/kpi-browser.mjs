@@ -16,8 +16,8 @@ let analysis=null,profile=null,revision=0,fail=false;
 const report=(range)=>({range,previousRange:{start:'2026-10-17',end:'2026-11-13'},generatedAt:new Date().toISOString(),timezone:'Europe/Berlin',fingerprint:'a'.repeat(64),revision,analysis,analysisStale:false,
   crm:{current:{inquiries:4,converted:1,takeoverRate:.25,payments:450,acceptedOffers:1,unanswered:2,undatedPayments:0,missingAmounts:0,missingInquiryDates:0,categories:[{name:'Hochzeit',count:3},{name:'Tierfotografie',count:1}],daily:[{date:range.start,count:1},{date:range.end,count:3}]},previous:{inquiries:2,converted:0,payments:200}},
   ga:{status:'unavailable',message:'Analytics-Lesezugriff fehlt.',current:null,previous:null,realtime:null,trackingStarted:'2026-12-11'},profile,caveats:['Synthetic test fixture: no production metrics.']});
-await context.route('**/api/kpi?*',async route=>{
-  const request=route.request(),url=new URL(request.url()),action=url.searchParams.get('action');
+await context.route('**/api/mario-crm?action=kpi-*',async route=>{
+  const request=route.request(),url=new URL(request.url()),action=url.searchParams.get('action')?.replace(/^kpi-/,'');
   assert.equal(request.headers()['x-admin-password'],'LOCAL-TEST-ONLY');
   if(request.method()==='GET') {
     if(fail)return route.fulfill({status:503,json:{error:'Test: Quelle vorübergehend nicht verfügbar.'}});

@@ -1,10 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { google } from 'googleapis';
-import * as crm from './crm-db.js';
-import { aggregateCrm, berlinDay, EMPTY_STORE, period, previousPeriod, TRACKING_STARTED, validateAnalysis, validateProfile, type KpiStore, type Period } from '../src/content/kpi.js';
+import * as crm from '../../api/crm-db.js';
+import { aggregateCrm, berlinDay, EMPTY_STORE, period, previousPeriod, TRACKING_STARTED, validateAnalysis, validateProfile, type KpiStore, type Period } from '../content/kpi.js';
 
-export const config = { maxDuration: 60 };
 const property = 'properties/521522654';
 function authorized(req: VercelRequest) {
   const expected = process.env.ADMIN_PASSWORD || ''; const supplied = String(req.headers['x-admin-password'] || '');
@@ -81,6 +80,7 @@ export async function buildReport(range: Period) {
       'Zahlungseingänge sind erfasste Zahlungen nach Zahlungsdatum, kein berechneter Auftragsumsatz.']};
 }
 export default async function handler(req: VercelRequest,res: VercelResponse) {
+  res.removeHeader?.('Access-Control-Allow-Origin');
   res.setHeader('Cache-Control','private, no-store'); res.setHeader('X-Robots-Tag','noindex, nofollow');
   if(!authorized(req)) return res.status(401).json({error:'Bitte im Adminbereich anmelden.'});
   const action=String(req.query.action||'report');

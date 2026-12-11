@@ -135,8 +135,8 @@ Analytics account settings or the completeness of its legal disclosures.
 
 Open `/admin?ansicht=kpi` or **Kennzahlen** in the existing admin navigation.
 It uses the same admin login; the public website exposes neither metrics nor
-customer data. The KPI endpoint requires the `x-admin-password` header and uses
-`private, no-store` responses. Authentication values never appear in tool results.
+customer data. The existing CRM endpoint (`action=kpi-report`, `kpi-profile`, `kpi-analysis` and `kpi-task`) requires the `x-admin-password` header and uses
+`private, no-store` responses. It adds no serverless function to the existing hosting plan. Authentication values never appear in tool results.
 
 - CRM queries are read-only: enquiry dates, linked enquiry-to-customer cohorts,
   accepted offers by response date, and recorded payments by payment date.

@@ -23,8 +23,8 @@ export function KpiDashboard({password,onBack,onInquiries}:{password:string;onBa
   const [chatReady,setChatReady]=useState(false);
   const reportRef=useRef<any>(null),alive=useRef(true),sequence=useRef(0);
   const api=useCallback(async(action:string,body?:any,selected?:Period,signal?:AbortSignal)=>{
-    const query=new URLSearchParams({action,...(selected||{})});
-    const response=await fetch('/api/kpi?'+query,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-admin-password':password},body:body?JSON.stringify(body):undefined,signal});
+    const query=new URLSearchParams({action:'kpi-'+action,...(selected||{})});
+    const response=await fetch('/api/mario-crm?'+query,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-admin-password':password},body:body?JSON.stringify(body):undefined,signal});
     const data=await response.json();if(!response.ok)throw new Error(data.error||'Daten konnten nicht geladen werden.');return data;
   },[password]);
   const load=useCallback(async(selected:Period,signal?:AbortSignal)=>{

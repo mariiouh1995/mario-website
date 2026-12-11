@@ -8,6 +8,9 @@
     "api/website.ts": {
       "includeFiles": "{dist/index.html,dist-server/**}",
       "maxDuration": 60
+    },
+    "api/mario-crm.ts": {
+      "maxDuration": 60
     }
   },
   "routes": [
@@ -22,7 +25,9 @@
     },
     {
       "src": "^/assets/[^/]+-[A-Za-z0-9_-]{8}\\.(?:js|css)$",
-      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
       "continue": true
     },
     {
@@ -83,7 +88,9 @@
     },
     {
       "src": "^/kontakt$",
-      "headers": { "Location": "/?anfrage=1" },
+      "headers": {
+        "Location": "/?anfrage=1"
+      },
       "status": 308
     },
     {

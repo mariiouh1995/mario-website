@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import handler from '../api/kpi.ts';
+import handler from '../src/server/kpi.ts';
 function response(){return {code:0,body:null as any,headers:{} as any,setHeader(key:string,value:string){this.headers[key]=value;},status(code:number){this.code=code;return this;},json(body:any){this.body=body;return this;}};}
 test('private KPI endpoint rejects anonymous requests and passwords in query/body',async()=>{
  process.env.ADMIN_PASSWORD='LOCAL-TEST-ONLY';
