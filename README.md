@@ -130,3 +130,48 @@ Analytics account settings or the completeness of its legal disclosures.
 - Standard Analytics reports can take 24–48 hours to process. Verify delivery in
   Realtime after deployment. Consent rejection, blockers and failed connections
   mean GA4 enquiry totals will not equal all enquiries saved in the CRM.
+
+## Private KPI dashboard
+
+Open `/admin?ansicht=kpi` or **Kennzahlen** in the existing admin navigation.
+It uses the same admin login; the public website exposes neither metrics nor
+customer data. The KPI endpoint requires the `x-admin-password` header and uses
+`private, no-store` responses. Authentication values never appear in tool results.
+
+- CRM queries are read-only: enquiry dates, linked enquiry-to-customer cohorts,
+  accepted offers by response date, and recorded payments by payment date.
+  Payments are summed in cents. These are not inferred bookings or invoiced revenue.
+- Date selection uses Europe/Berlin, inclusive dates and the equally long preceding
+  period. Unavailable sources remain null, not zero. Tracking before 11 Dec 2026
+  is explicitly incomplete. Analytics totals and CRM enquiries are kept separate.
+- Google Analytics property `521522654` is fixed to this business. The server
+  attempts existing Google credentials with read-only Analytics access; it does
+  not grant roles, enable APIs or change advertising. An authorized credential
+  with the Analytics Data API enabled is required for automatic reports.
+  Dedicated `GOOGLE_ANALYTICS_CLIENT_ID`, `GOOGLE_ANALYTICS_CLIENT_SECRET`,
+  `GOOGLE_ANALYTICS_REFRESH_TOKEN` or `GOOGLE_ANALYTICS_SERVICE_ACCOUNT_JSON`
+  can be configured instead of the existing Google variables. Never put secrets
+  in browser variables or source control. Missing access is displayed clearly.
+- Google Business Profile CSV imports retain only aggregate figures and exact
+  report dates. Their reporting period stays visible independently of the
+  dashboard date selection. Imports append; previous snapshots are retained.
+- Recommendations are authored by ChatGPT **in the existing Mac chat**, not a
+  disguised rules engine or an unconfigured paid API call. The authenticated page
+  registers tools to read an aggregate report, import verified profile counts and
+  save a short analysis with up to three evidence-based actions. In browsers
+  without WebMCP, the same work is available through the visible UI and JSON
+  report/copy controls. No extra AI subscription is created. The user must keep
+  the admin tab signed in; this is not unattended background monitoring.
+- Analyses are bound to a fingerprint of their report. A changed data basis is
+  marked stale, and stale saves are rejected. Actions can be marked done or later.
+  No campaign, customer record, calendar or outbound message is changed.
+- KPI snapshots, analyses and action statuses are stored under `kpi_dashboard_v1`
+  in the existing private `mario_crm_settings` table, with a revision check to
+  prevent concurrent edits from overwriting one another. No new Drive folders,
+  database tables, public metrics files, demo data or credentials are created.
+
+Validation: `node --import tsx --test tests/kpi.test.ts tests/kpi-api.test.ts`
+and `node tests/kpi-browser.mjs` (local preview on port 5182). Browser tests use
+explicitly synthetic fixtures and intercept the private API; they do not edit the
+production CRM. They check date steering, unknown-data states, chat tools, analysis
+saving, action status, desktop/mobile layout and error-state preservation.
