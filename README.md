@@ -53,7 +53,7 @@ The Vercel routes intentionally render public pages before checking static files
 ## Consent and Verification
 
 The existing GA4 property is `G-YPBWYFCNYX`; `VITE_GA_MEASUREMENT_ID` can override
-it. Analytics and YouTube require separate opt-in. Admin, portal, offer and editor
+it. The existing Google tag loader is `GT-W6X7KF8B` (`VITE_GOOGLE_TAG_ID` can override it); the stream’s G- loader alias currently returns 404. Events remain routed to `G-YPBWYFCNYX`. Analytics and YouTube require separate opt-in. Admin, portal, offer and editor
 preview routes are not tracked. Consent expires after 180 days and can be withdrawn.
 
 Run `npm run test:website` for unit tests. With the local API running, use
@@ -107,3 +107,26 @@ Analytics account settings or the completeness of its legal disclosures.
   publication permissions and external Search Console/Business profiles still
   require Mario's factual confirmation. No speculative regional case studies or
   new price suggestions were published.
+
+## Inquiry analytics
+
+- `inquiry_start`: first form change per enquiry attempt with Analytics consent.
+- `generate_lead`: only after `/api/submit-inquiry` confirms CRM storage. HTTP errors
+  and `{ success: false }` do not count; notification failures do not erase a lead.
+- `lead_type`: `wedding`, `animal`, `portrait` or `general`; registered in GA4 as
+  the event-scoped dimension **Anfrageart**. No customer fields or invented values.
+- GA4 property 521522654 / stream 13367252162: `generate_lead` is a key event,
+  counted once per event without a default monetary value. Automatic history page
+  views, form interactions and site search are disabled; the app sends its own
+  consent-gated page views and confirmed enquiry events. Preserve these settings
+  to avoid duplicate page views and counting attempted submissions as leads.
+- Attribution retains only restricted campaign labels and the external referrer's
+  origin. Other query parameters, URL fragments and private routes are excluded.
+- Run `node tests/analytics-inquiries.mjs` with the local preview. It intercepts
+  Google requests, CRM saves and notification email; no real enquiry is submitted.
+  Run `node tests/consent-browser.mjs` for separate video consent and withdrawal.
+  `node tests/analytics-transport.mjs` loads the real Google library but intercepts
+  collect requests, verifying transport and destination without sending test leads.
+- Standard Analytics reports can take 24–48 hours to process. Verify delivery in
+  Realtime after deployment. Consent rejection, blockers and failed connections
+  mean GA4 enquiry totals will not equal all enquiries saved in the CRM.
