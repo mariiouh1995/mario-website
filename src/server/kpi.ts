@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { google } from 'googleapis';
 import * as crm from '../../api/crm-db.js';
-import { aggregateCrm, berlinDay, EMPTY_STORE, period, previousPeriod, TRACKING_STARTED, validateAnalysis, validateProfile, type KpiStore, type Period } from '../content/kpi.js';
+import { aggregateCrm, berlinDay, EMPTY_STORE, period, previousPeriod, stableJson, TRACKING_STARTED, validateAnalysis, validateProfile, type KpiStore, type Period } from '../content/kpi.js';
 
 const property = 'properties/521522654';
 type KpiRequest = Pick<VercelRequest, 'method' | 'headers' | 'query' | 'body'>;
@@ -18,9 +18,11 @@ async function readStore(): Promise<KpiStore> {
 }
 async function saveStore(store: KpiStore, revision: number) {
   const next = { ...store, revision: revision + 1 };
-  const rows = await crm.sql()`INSERT INTO mario_crm_settings (key,value,updated_at) VALUES ('kpi_dashboard_v1',${JSON.stringify(next)}::jsonb,now())
+  const db = crm.sql();
+  const rows = await db`INSERT INTO mario_crm_settings (key,value,updated_at) VALUES ('kpi_dashboard_v1',${db.json(next)},now())
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
-    WHERE (mario_crm_settings.value->>'revision')::int = ${revision}
+    WHERE ((CASE WHEN jsonb_typeof(mario_crm_settings.value) = 'string'
+      THEN (mario_crm_settings.value #>> '{}')::jsonb ELSE mario_crm_settings.value END)->>'revision')::int = ${revision}
     RETURNING key`;
   if (!rows.length) throw Object.assign(new Error('Der Datenstand wurde inzwischen geändert. Bitte aktualisieren; deine Eingabe bleibt erhalten.'), { status: 409 });
   return next;
@@ -72,7 +74,7 @@ export async function buildReport(range: Period) {
   const snapshot=[...store.snapshots].sort((a,b)=>b.observedAt.localeCompare(a.observedAt))[0] || null;
   const metrics={range,previousRange:before,crm:{current,previous},ga,profile:snapshot};
   // Exclude the rolling realtime count from the analysis fingerprint, but retain period metrics.
-  const fingerprint=createHash('sha256').update(JSON.stringify({...metrics,ga:{...ga,realtime:null}})).digest('hex');
+  const fingerprint=createHash('sha256').update(stableJson({...metrics,ga:{...ga,realtime:null}})).digest('hex');
   const analysis=store.analyses.filter(item=>item.start===range.start&&item.end===range.end).sort((a,b)=>b.createdAt.localeCompare(a.createdAt))[0]||null;
   return {...metrics,fingerprint,analysis,analysisStale:!!analysis&&analysis.fingerprint!==fingerprint,revision:store.revision,generatedAt:new Date().toISOString(),timezone:'Europe/Berlin',
     caveats:['Analytics misst nur mit Zustimmung und kann durch Blocker eingeschränkt sein. CRM-Anfragen sind die gesonderte Geschäftsgrundlage.',

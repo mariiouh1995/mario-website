@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateCrm, amount, berlinDay, delta, inPeriod, period, previousPeriod, profileFromCsv, validateAnalysis, validateProfile } from '../src/content/kpi.ts';
+import { aggregateCrm, amount, berlinDay, delta, inPeriod, period, previousPeriod, profileFromCsv, stableJson, validateAnalysis, validateProfile } from '../src/content/kpi.ts';
+test('database key reordering preserves report identity while metric changes do not',()=>{
+  const before={range:{start:'2026-11-30',end:'2026-12-06'},profile:{calls:0,directions:9},daily:[{date:'2026-12-01',count:2}]};
+  const after={daily:[{count:2,date:'2026-12-01'}],profile:{directions:9,calls:0},range:{end:'2026-12-06',start:'2026-11-30'}};
+  assert.equal(stableJson(before),stableJson(after));
+  assert.notEqual(stableJson(before),stableJson({...after,profile:{directions:10,calls:0}}));
+});
 const range={start:'2026-12-01',end:'2026-12-11'};
 test('Berlin dates and comparisons respect calendar boundaries',()=>{
   assert.equal(berlinDay(new Date('2026-12-11T23:30:00Z')),'2026-12-12');

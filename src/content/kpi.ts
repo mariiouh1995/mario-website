@@ -52,6 +52,11 @@ export function aggregateCrm(inquiries: any[], customers: any[], offers: any[], 
     categories: Object.entries(categories).map(([name, count]) => ({ name, count })), daily: [...days].map(([date, count]) => ({ date, count })) };
 }
 export function delta(current: number, previous: number) { return { absolute: current - previous, percent: previous === 0 ? null : (current - previous) / previous }; }
+// PostgreSQL jsonb may reorder object keys without changing any report data.
+export function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
+}
 function count(value: unknown) { if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 1e9) throw new Error('Messwerte müssen ganze, nicht negative Zahlen sein.'); return value; }
 export function validateProfile(input: any, today = berlinDay()): Omit<ProfileSnapshot, 'id' | 'observedAt'> {
   const range = period(input?.start, input?.end, today);
