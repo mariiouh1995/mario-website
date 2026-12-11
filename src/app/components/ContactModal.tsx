@@ -638,7 +638,7 @@ function ContactModalInner({
           {/* Modal */}
           <DialogPrimitive.Content asChild aria-describedby={undefined} onOpenAutoFocus={() => { returnFocus.current = document.activeElement as HTMLElement; }} onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }}>
           <motion.div
-            className="relative w-full min-w-0 max-w-2xl mx-4 my-8 md:my-16 bg-white z-10"
+            className="relative w-full min-w-0 max-w-2xl mx-4 my-8 md:my-16 max-h-[calc(100dvh-4rem)] md:max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain bg-white z-10"
             initial={{ opacity: 0, y: 40, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.97 }}

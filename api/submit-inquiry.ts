@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { appendInquiry } from "./crm-db.js";
-import { validatePublicInquiry } from '../src/content/inquiry.js';
+import { inquiryCrmMessage, validatePublicInquiry } from '../src/content/inquiry.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -11,7 +11,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const { name, email, phone, foundVia, interests, date, message, selectedPackages, estimatedTotal, locationAddress, website, weddingGuide } = validatePublicInquiry(req.body);
+    const validated = validatePublicInquiry(req.body);
+    const { name, email, phone, foundVia, interests, date, selectedPackages, estimatedTotal, locationAddress, website } = validated;
     if (website) return res.status(200).json({ success: true });
     const interestsText = Array.isArray(interests) ? interests.join(", ") : interests || "";
     const inquiry = await appendInquiry({
@@ -22,7 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       category: interestsText,
       eventDate: date || "",
       locationAddress,
-      message: message + (weddingGuide ? '\n\nWedding Guide gewünscht.' : ''),
+      message: inquiryCrmMessage(validated),
       selectedPackages: Array.isArray(selectedPackages)
         ? selectedPackages.map((pkg: any) => ({
             id: `${pkg.name || "package"}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),

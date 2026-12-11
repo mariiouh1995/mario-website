@@ -14,13 +14,37 @@ export function HeroVideo({ src, poster, className = 'absolute inset-0 w-full h-
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-    if (saveData || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const mobile = mobileCopy(src);
     if (mobile && window.parent === window && window.matchMedia('(max-width: 767px)').matches) video.src = mobile;
     video.muted = true;
-    video.autoplay = true;
-    video.play().catch(() => { /* Autoplay can be refused (e.g. low-power mode); the poster stays. */ });
+    let visible = typeof IntersectionObserver === 'undefined';
+    const syncPlayback = () => {
+      if (!visible || document.hidden || connection?.saveData || motionPreference.matches || video.closest('[aria-hidden="true"]')) {
+        video.pause();
+        return;
+      }
+      video.play().catch(() => { /* Autoplay can be refused; the existing poster stays. */ });
+    };
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+      visible = entries[0]?.isIntersecting === true;
+      syncPlayback();
+    });
+    observer?.observe(video);
+    // Radix hides the public app while a modal is open. Pause decorative video during form entry.
+    const root = video.closest('#root');
+    const modalObserver = root ? new MutationObserver(syncPlayback) : null;
+    if(root) modalObserver?.observe(root,{attributes:true,attributeFilter:['aria-hidden']});
+    document.addEventListener('visibilitychange',syncPlayback);
+    motionPreference.addEventListener('change',syncPlayback);
+    syncPlayback();
+    return () => {
+      observer?.disconnect(); modalObserver?.disconnect();
+      document.removeEventListener('visibilitychange',syncPlayback);
+      motionPreference.removeEventListener('change',syncPlayback);
+      video.pause();
+    };
   }, [src]);
   return <video ref={ref} loop muted playsInline preload="none" className={className} src={src} poster={poster} />;
 }
