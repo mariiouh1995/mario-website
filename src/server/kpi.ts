@@ -28,7 +28,11 @@ async function saveStore(store: KpiStore, revision: number) {
   if (!rows.length) throw Object.assign(new Error('Der Datenstand wurde inzwischen geändert. Bitte aktualisieren; deine Eingabe bleibt erhalten.'), { status: 409 });
   return next;
 }
-function values(data: any) { return Object.fromEntries((data.metricHeaders || []).map((header: any,index: number)=>[header.name,Number(data.rows?.[0]?.metricValues?.[index]?.value || 0)])); }
+export function analyticsValues(data: any, requested: string[]) {
+  // A successful report with no rows can omit its headers. Failed requests never enter here.
+  if (!data.rows?.length) return Object.fromEntries(requested.map(name=>[name,0]));
+  return Object.fromEntries((data.metricHeaders || []).map((header: any,index: number)=>[header.name,Number(data.rows[0].metricValues?.[index]?.value || 0)]));
+}
 async function analytics(range: Period) {
   const blank = { status:'unavailable', message:'Analytics benötigt einen freigegebenen Lesezugriff. Die Anmeldung bei Google im Browser allein verbindet noch keine Server-API.', current:null, previous:null, daily:[], channels:[], realtime:null, realtimeStatus:'unavailable', trackingStarted:TRACKING_STARTED };
   try {
@@ -49,7 +53,7 @@ async function analytics(range: Period) {
       return {...blank,message:failure.message,connection:{...connection,reason:failure.reason}};
     }
     const get = (index: number) => reports[index].status === 'fulfilled' ? (reports[index] as PromiseFulfilledResult<any>).value : null;
-    const metric = (index: number) => { const data=get(index); return data ? values(data) : null; };
+    const metric = (index: number) => { const data=get(index); return data ? analyticsValues(data,index===6?['activeUsers']:['totalUsers','sessions','screenPageViews']) : null; };
     const events = (index: number) => { const data=get(index); if(!data) return null; const result={inquiry_start:0,generate_lead:0}; for(const row of data.rows || []) { const name=row.dimensionValues?.[0]?.value; if(name in result) (result as any)[name]=Number(row.metricValues?.[0]?.value||0); } return result; };
     const total = (index: number, eventIndex: number) => { const data=metric(index), counts=events(eventIndex); return data ? {users:data.totalUsers,sessions:data.sessions,views:data.screenPageViews,starts:counts?.inquiry_start??null,leads:counts?.generate_lead??null}:null; };
     return {status:'connected',message:'Google Analytics Data API · nur aggregierte Messwerte',connection:{...connection,reason:null},current:total(0,2),previous:total(1,3),trackingStarted:TRACKING_STARTED,
