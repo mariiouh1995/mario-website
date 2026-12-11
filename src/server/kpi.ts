@@ -98,7 +98,7 @@ export default async function handler(req: KpiRequest,res: VercelResponse) {
     }
     if(action==='analysis') {
       const input=validateAnalysis(req.body.analysis);
-      const report=await buildReport(input);
+      const report=await buildReport(period(input.start,input.end));
       if(input.fingerprint!==report.fingerprint) return res.status(409).json({error:'Die Kennzahlen haben sich geändert. Bitte mit den aktuellen Berichtsdaten erneut auswerten.'});
       const analysis={...input,id:randomUUID(),author:'ChatGPT im Chat' as const,createdAt:new Date().toISOString(),actions:input.actions.map(item=>({...item,id:randomUUID(),status:'offen' as const}))};
       store.analyses.push(analysis); if(store.analyses.length>200) return res.status(400).json({error:'Das Auswertungsarchiv ist voll. Vorhandene Auswertungen bleiben erhalten.'});
