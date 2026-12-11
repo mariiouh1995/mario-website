@@ -3,6 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X, Send, CheckCircle, Loader2, ChevronDown, ChevronUp, Calculator, Heart, Camera, User, ArrowRight, ArrowLeft, MessageCircle } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useLanguage } from "./LanguageContext";
+import { trackLeadEvent } from "./analytics";
 import { usePackages, type PackageData, type AddOnData } from "./usePackages";
 
 // ── Types ──
@@ -368,6 +369,11 @@ function ContactModalInner({
   const { lang } = useLanguage();
   const { packages } = usePackages();
   const returnFocus = useRef<HTMLElement | null>(null);
+  const inquiryStarted = useRef(false);
+  const submitting = useRef(false);
+  const trackInquiryStart = () => {
+    if (!inquiryStarted.current) inquiryStarted.current = trackLeadEvent('inquiry_start', activeCategory);
+  };
   const [form, setForm] = useState<FormState>(initialForm);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [showPackages, setShowPackages] = useState(true);
@@ -506,7 +512,9 @@ function ContactModalInner({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.privacyConsent) return;
+    if (!form.privacyConsent || submitting.current) return;
+    submitting.current = true;
+    trackInquiryStart();
 
     const selectedPkgs = priceBreakdown.items.map((i) => ({ name: i.name, price: i.price }));
     const addonTexts = form.selectedAddonKeys.map((key) => {
@@ -538,9 +546,12 @@ function ContactModalInner({
 
     setStatus("sending");
     const success = await sendEmails(finalForm);
+    submitting.current = false;
     setStatus(success ? "success" : "error");
     if (success) {
+      trackLeadEvent('generate_lead', activeCategory);
       setTimeout(() => {
+        inquiryStarted.current = false;
         setForm(initialForm);
         setStatus("idle");
         setStep(category === "general" ? "category-select" : "form");
@@ -552,6 +563,7 @@ function ContactModalInner({
 
   const handleClose = () => {
     if (status === "sending") return;
+    inquiryStarted.current = false;
     setForm(initialForm);
     setStatus("idle");
     setStep(category === "general" ? "category-select" : "form");
@@ -739,7 +751,7 @@ function ContactModalInner({
                   </div>
 
                   {/* Form */}
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  <form id="contact-inquiry" onChangeCapture={trackInquiryStart} onSubmit={handleSubmit} className="space-y-6">
                     {/* Name */}
                     <div>
                       <label htmlFor="contact-name" className="block text-[0.82rem] mb-2" style={{ fontWeight: 600 }}>
