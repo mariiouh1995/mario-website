@@ -19,7 +19,8 @@ try {
   await dialog.locator('label').filter({ hasText: 'Google Analytics' }).locator('input').check();
   await dialog.getByRole('button', { name: 'Auswahl speichern', exact: true }).click();
   await page.waitForFunction(() => window.__analyticsTestLoaded);
-  assert.ok(requests.some(url => url.includes('G-YPBWYFCNYX')));
+  assert.ok(requests.some(url => url.includes('GT-W6X7KF8B')));
+  assert.ok(await page.evaluate(() => window.dataLayer.some(entry => entry[0] === 'config' && entry[1] === 'G-YPBWYFCNYX')));
   assert.equal(requests.some(url => /youtube/.test(url)), false, 'Analytics does not enable videos');
   assert.ok((await context.cookies()).some(cookie => cookie.name === '_ga'));
   await page.getByRole('button', { name: 'Cookie-Einstellungen', exact: true }).click();
